@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Prompt Tools</title>
+<style>
+  :root{
+    --bg:#f5f5f5;
+    --card:#ffffff;
+    --muted:#f1f1f1;
+    --text:#111;
+    --radius:10px;
+
+    /* Soft colors (light) */
+    --btn-reset-bg:#fdecea;  --btn-reset-fg:#e74c3c;
+    --btn-paste-bg:#f3e8fd;  --btn-paste-fg:#6f42c1;
+    --btn-copy-bg:#e6f9ed;   --btn-copy-fg:#2ecc71;
+    --btn-gen-bg:#e6f0ff;    --btn-gen-fg:#2f80ed;
+    --notif-copy:#2ecc71;    /* Hijau untuk Copy/Paste/Generate */
+    --notif-reset:#e74c3c;   /* Merah untuk Reset */
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    background:var(--bg); color:var(--text);
+    line-height:1.5; padding:16px;
+  }
+  /* Wrapper dipertahankan, namun columns dihapus karena hanya 1 kartu */
+  .wrapper{max-width:600px; margin:auto; display:flex; flex-direction:column; gap:20px;}
+  
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:0 2px 10px rgba(0,0,0,.06);
+    padding:16px;
+  }
+  .card h2{
+    font-size:18px; font-weight:700; margin-bottom:12px;
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;
+  }
+  label{display:block; font-size:14px; font-weight:600; margin-top:10px;}
+textarea{
+  width:100%;
+  min-height:200px; /* Diperbesar sedikit karena ini adalah prompt utama */
+  margin-top:6px;
+  padding:8px 10px;
+  border:none; border-radius:10px;
+  background:var(--muted); color:var(--text);
+  font-size:14px; resize:vertical; line-height:1.4;
+}
+
+
+  /* Tombol pill modern */
+  .btns{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  button{
+    font-weight:500; padding:8px 14px; font-size:13px;
+    border:none; border-radius:999px; cursor:pointer;
+    transition:background-color .2s ease, transform .05s ease;
+    display:flex; align-items:center; gap:6px;
+    outline: none;
+  }
+  button:active{ transform:translateY(1px); }
+
+  /* Icons */
+  button svg{ width:14px; height:14px; stroke-width:2; }
+
+  /* Varian tombol (light mode) */
+  .btn-reset   { background:var(--btn-reset-bg);  color:var(--btn-reset-fg); }
+  .btn-paste   { background:var(--btn-paste-bg);  color:var(--btn-paste-fg); }
+  .btn-copy    { background:var(--btn-copy-bg);   color:var(--btn-copy-fg); }
+  .btn-generate{ background:var(--btn-gen-bg);    color:var(--btn-gen-fg); }
+
+  .btn-reset:hover   { background:#f9d7d5; }
+  .btn-paste:hover   { background:#e9d5fa; }
+  .btn-copy:hover    { background:#d4f5e2; }
+  .btn-generate:hover{ background:#d6e4ff; }
+
+  /* Notifikasi copy */
+  .copy-notif {
+    background: var(--notif-copy); /* Warna default */
+    color:#fff; padding:8px 14px; border-radius:8px;
+    position:fixed; top:20px; right:20px;
+    font-size:13px; opacity:0; transition:.25s; z-index:1000;
+    transform:translateY(-10px); /* Tambah animasi muncul */
+  }
+  .copy-notif.show{opacity:1; transform:translateY(0);}
+
+  /* Toggle dark */
+  #toggleDark{
+    position:fixed; top:16px; right:16px;
+    background:#eee; color:#111; border:none; border-radius:999px;
+    padding:8px 12px; cursor:pointer; font-size:13px; z-index:1100;
+    display:flex; align-items:center; gap:6px;
+  }
+
+  /* --- DARK MODE --- */
+  body.dark-mode{
+    --bg:#0f0f0f;
+    --card:#212121;
+    --muted:#111111;
+    --text:#f5f5f5;
+
+    /* Soft colors tuned for dark */
+    --btn-reset-bg:#442424;  --btn-reset-fg:#ff6b6b;
+    --btn-paste-bg:#3b2a4d;  --btn-paste-fg:#b388eb;
+    --btn-copy-bg:#1f3b2f;   --btn-copy-fg:#4cd964;
+    --btn-gen-bg:#1e2a44;    --btn-gen-fg:#4da3ff;
+    --notif-copy:#27ae60;    /* Hijau gelap */
+    --notif-reset:#e74c3c;   /* Merah */
+  }
+  body.dark-mode #toggleDark{ background:#333; color:#fff; }
+  body.dark-mode .card{ color:var(--text); }
+  body.dark-mode textarea{ color:var(--text); }
+  body.dark-mode .copy-notif{ background:var(--notif-copy); }
+
+  @media (max-width:600px){
+    body{padding:12px;}
+    .card h2{font-size:16px;}
+    button{flex:1 1 auto;}
+  }
+</style>
+</head>
+
+<body class="dark-mode">
+  <button id="toggleDark" type="button" title="Ganti tema">
+    ☀️ Light
+  </button>
+
+  <div class="wrapper">
+      <section class="card">
+        <h2>Prompt Judul</h2>
+        <label for="prompt_judul">Teks Prompt:</label>
+        <textarea id="prompt_judul" rows="12" readonly>
+PERINTAH:
+Buat 4 judul unik dan berbeda berdasarkan foto yang diunggah, dengan masing-masing mengikuti aturan ini:
+
+Analisis Visual:
+•  Identifikasi produk utama secara spesifik (contoh: 3D metallic arrow icon, watercolor botanical pattern, flat infographic element).
+•  Sebutkan bentuk, gaya, dan/atau teknik (contoh: brush stroke, geometric, hand-drawn, isometric, gradient).
+• Tambahkan detail teknis jika relevan (contoh: isolated on white, seamless pattern, transparent background).
+
+Struktur Judul:
+• [Produk Utama Spesifik] + [Detail Visual/Style dan warna] + for [Use Case1], [Use Case2]
+
+Aturan:
+• Produk Utama harus berada di 3–5 kata pertama.
+• Use Case:
+  → Gunakan kata tunggal (contoh: poster, packaging, website, presentation, banner, card).
+  → Maksimal 2 item, relevan dengan media/output (digital atau cetak).
+  → Selalu diawali dengan "for".
+• Warna Dominan harus dimasukkan di awal judul, setelah produk utama
+• Tambahkan style visual jika tampak jelas (misalnya: minimalist, vintage, flat, bold, gradient, etc).
+•  Panjang judul:
+ → minimal 70 karakter.
+ → maksimal 90 karakter.
+- Gunakan Title Case kecuali kata hubung/preposisi umum ("for", "and", "with", "of").
+ • Hindari:
+  → Pengulangan kata
+  → Kata bermerek, nama orang, atau lokasi spesifik
+  → Klaim subjektif seperti "best" atau "exclusive"
+ • Output format:
+  → Baris 1: Judul dalam bahasa Inggris
+  → Baris 2: Terjemahan bahasa Indonesia (dalam tanda kurung)
+ • Penting:
+  → Hasil harus orisinal, relevan, bebas kata terlarang/copyright
+  → Tidak menyalin contoh literal
+
+Contoh Hasil (jangan dicopy literal):
+Hand-Drawn Watercolor Floral Pattern Seamless for Packaging, Wallpaper, and Fabric
+(Pola Bunga Cat Air Buatan Tangan Tanpa Sambungan untuk Kemasan, Wallpaper, dan Kain)
+
+        </textarea>
+        <div class="btns">
+          <button class="btn-copy" onclick="copyText('prompt_judul')" type="button" title="Salin Prompt">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            Copy
+          </button>
+        </div>
+      </section>
+
+  </div>
+
+  <div class="copy-notif" id="notif"></div>
+
+<script>
+  // Toggle Dark / Light
+  const toggleBtn=document.getElementById('toggleDark');
+  function updateToggleText(){
+    toggleBtn.textContent = document.body.classList.contains('dark-mode') ? '☀️ Light' : '🌙 Dark';
+  }
+  toggleBtn.addEventListener('click',()=>{
+    document.body.classList.toggle('dark-mode');
+    updateToggleText();
+  });
+  updateToggleText(); 
+
+  // --- FUNGSI NOTIFIKASI DINAMIS ---
+  function showNotif(message = "Berhasil diproses!", type = 'copy'){
+    const n=document.getElementById('notif');
+    n.textContent = message; 
+    
+    // Set warna latar belakang berdasarkan tipe aksi
+    const colorVar = type === 'reset' ? 'var(--notif-reset)' : 'var(--notif-copy)';
+    n.style.backgroundColor = getComputedStyle(document.body).getPropertyValue(colorVar);
+    
+    n.classList.add('show'); 
+    setTimeout(()=>{
+        n.classList.remove('show');
+        n.style.backgroundColor = ''; 
+    },1300);
+  }
+
+  // --- CLIPBOARD HELPERS ---
+  // Fungsi pasteTo dan generatePromptSS dihapus karena elemennya tidak ada lagi
+
+  async function copyText(id){
+    const val = document.getElementById(id).value;
+    if (!val.trim()) { 
+      alert('Kotak teks kosong. Tidak ada yang disalin!');
+      return;
+    }
+    try{
+      await navigator.clipboard.writeText(val);
+      showNotif('Prompt berhasil disalin! ✅', 'copy'); 
+    }catch(err){
+      console.error('Gagal menyalin:', err);
+      alert('Gagal menyalin ke clipboard. Pastikan izin akses clipboard telah diberikan, atau coba lagi.');
+    }
+  }
+  
+  // Fungsi resetFieldsSS dihapus karena elemennya tidak ada lagi
+
+</script>
+</body>
+</html>
